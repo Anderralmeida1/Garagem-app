@@ -4,7 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#12251f">
+    <meta name="color-scheme" content="light dark">
     <meta name="description" content="Controle particular de gastos, quilometragem e acessórios dos seus veículos.">
+    <script>
+      (() => {
+        const saved = localStorage.getItem("garagem-theme-preference");
+        const preference = ["system", "light", "dark"].includes(saved) ? saved : "system";
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = preference === "system" ? systemTheme : preference;
+      })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
@@ -33,10 +42,11 @@
         <header class="topbar">
           <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">G</span><strong>garagem</strong></div>
           <div class="sync-status" id="connection-status"><span class="status-dot"></span><span>Salvo neste aparelho</span></div>
+          <button class="button button-quiet theme-button" id="theme-button" type="button" aria-label="Alternar tema" title="Tema: sistema"><span id="theme-icon" aria-hidden="true">◐</span><span>Tema</span></button>
           <button class="button button-quiet backup-button" id="backup-button" type="button" title="Baixar cópia de segurança">↧ <span>Backup</span></button>
           <button class="button button-quiet backup-button" id="import-button" type="button" title="Importar cópia de segurança">↥ <span>Importar</span></button>
           <button class="button button-quiet" id="export-button" type="button" title="Exportar lançamentos para CSV">↓ <span>Exportar planilha</span></button>
-          <button class="button button-quiet" id="cloud-button" type="button">☁ <span>Configurar nuvem</span></button>
+          <button class="button button-quiet" id="cloud-button" type="button">☁ <span>Entrar na nuvem</span></button>
           <button class="button button-primary top-add" id="top-add-button" type="button">＋ <span>Novo lançamento</span></button>
         </header>
 
@@ -170,15 +180,11 @@
     <dialog id="cloud-dialog" class="modal">
       <form id="cloud-form" class="modal-content">
         <div class="modal-heading"><div><p class="eyebrow">SINCRONIZAÇÃO PRIVADA</p><h2 id="cloud-dialog-title">Conectar sua nuvem</h2></div><button class="icon-button" type="button" data-close="cloud-dialog" aria-label="Fechar">×</button></div>
-        <p class="import-note">Use seu projeto Supabase para acessar os mesmos dados no Android e no PC. O app continua salvando localmente quando estiver sem internet.</p>
-        <label>URL do projeto<input id="supabase-url" type="url" placeholder="https://seu-projeto.supabase.co" autocomplete="url"></label>
-        <label>Chave pública (anon/publishable)<input id="supabase-key" type="password" autocomplete="off" placeholder="Chave pública do projeto"></label>
-        <p class="security-note">Use somente a chave pública anon/publishable — nunca uma chave service_role.</p>
+        <p class="import-note">Projeto Supabase configurado neste app. Entre com seu e-mail e senha para sincronizar os dados entre Android e PC; o app continua salvando localmente sem internet.</p>
         <label>E-mail<input id="cloud-email" type="email" autocomplete="username" placeholder="seu@email.com"></label>
         <label>Senha<input id="cloud-password" type="password" autocomplete="current-password" placeholder="Senha da conta Supabase"></label>
         <p class="cloud-status-message" id="cloud-dialog-status" role="status"></p>
         <div class="form-actions">
-          <button class="button button-quiet" type="button" id="cloud-save-config">Salvar configuração</button>
           <button class="button button-primary" type="submit" id="cloud-login-button">Entrar</button>
         </div>
         <div class="form-actions cloud-session-actions" id="cloud-session-actions" hidden>

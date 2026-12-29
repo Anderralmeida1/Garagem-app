@@ -2,9 +2,14 @@ const DB_NAME = "garagem-pessoal";
 const DB_VERSION = 1;
 const STORE_VEHICLES = "vehicles";
 const STORE_RECORDS = "records";
-const CLOUD_CONFIG_KEY = "garagem-cloud-config";
+const LEGACY_CLOUD_CONFIG_KEY = "garagem-cloud-config";
 const CLOUD_SESSION_KEY = "garagem-cloud-session";
 const CLOUD_OWNER_KEY = "garagem-cloud-owner";
+const SUPABASE_URL = "https://itadqpfmqspcjfhinmga.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_zTJnPvzJ_ODHhT0088g70w_mn-B_YVc";
+const THEME_PREFERENCE_KEY = "garagem-theme-preference";
+const THEME_MODES = ["system", "light", "dark"];
+const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFormat = new Intl.DateTimeFormat("pt-BR");
 const categories = ["Abastecimento", "Manutenção", "Impostos e documentação", "Peças", "Acessórios", "Compra do veículo", "Outros"];
@@ -20,6 +25,32 @@ let cloudSyncInProgress = false;
 let cloudSyncTimer = null;
 
 const byId = (id) => document.getElementById(id);
+const readThemePreference = () => {
+  const preference = localStorage.getItem(THEME_PREFERENCE_KEY);
+  return THEME_MODES.includes(preference) ? preference : "system";
+};
+function applyThemePreference(preference = readThemePreference()) {
+  const themeNames = { system: "sistema", light: "claro", dark: "escuro" };
+  const themeIcons = { system: "◐", light: "☀", dark: "☾" };
+  const theme = preference === "system" ? (systemThemeQuery.matches ? "dark" : "light") : preference;
+  const nextPreference = THEME_MODES[(THEME_MODES.indexOf(preference) + 1) % THEME_MODES.length];
+  const description = `Tema atual: ${themeNames[preference]}. Clique para mudar para ${themeNames[nextPreference]}.`;
+  document.documentElement.dataset.theme = theme;
+  byId("theme-icon").textContent = themeIcons[preference];
+  byId("theme-button").setAttribute("aria-label", description);
+  byId("theme-button").title = description;
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#111713" : "#12251f";
+}
+applyThemePreference();
+byId("theme-button").addEventListener("click", () => {
+  const preference = readThemePreference();
+  const nextPreference = THEME_MODES[(THEME_MODES.indexOf(preference) + 1) % THEME_MODES.length];
+  localStorage.setItem(THEME_PREFERENCE_KEY, nextPreference);
+  applyThemePreference(nextPreference);
+});
+systemThemeQuery.addEventListener("change", () => {
+  if (readThemePreference() === "system") applyThemePreference("system");
+});
 const localDate = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -609,11 +640,7 @@ document.querySelectorAll(".modal").forEach((dialog) => {
 });
 
 function readCloudConfig() {
-  try {
-    return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || "null");
-  } catch {
-    return null;
-  }
+  return { url: SUPABASE_URL, key: SUPABASE_PUBLIC_KEY };
 }
 
 function readCloudSession() {
@@ -624,6 +651,25 @@ function readCloudSession() {
   }
 }
 
+function migrateLegacyCloudConfig() {
+  const storedConfig = localStorage.getItem(LEGACY_CLOUD_CONFIG_KEY);
+  if (!storedConfig) return;
+  let previousConfig;
+  try {
+    previousConfig = JSON.parse(storedConfig);
+  } catch {
+    previousConfig = null;
+  }
+  const previousUrl = typeof previousConfig?.url === "string" ? previousConfig.url.replace(/\/+$/, "") : null;
+  if (previousUrl !== SUPABASE_URL) {
+    localStorage.removeItem(CLOUD_SESSION_KEY);
+    localStorage.removeItem(CLOUD_OWNER_KEY);
+  }
+  localStorage.removeItem(LEGACY_CLOUD_CONFIG_KEY);
+}
+
+migrateLegacyCloudConfig();
+
 function setCloudStatus(message, isError = false) {
   byId("connection-status").querySelector("span:last-child").textContent = message;
   byId("cloud-dialog-status").textContent = message;
@@ -631,35 +677,13 @@ function setCloudStatus(message, isError = false) {
 }
 
 function updateCloudUi() {
-  const config = readCloudConfig();
   const session = readCloudSession();
-  byId("cloud-button").querySelector("span").textContent = session ? "Sincronizar" : config ? "Entrar na nuvem" : "Configurar nuvem";
+  byId("cloud-button").querySelector("span").textContent = session ? "Sincronizar" : "Entrar na nuvem";
   byId("cloud-session-actions").hidden = !session?.access_token;
   byId("cloud-login-button").hidden = Boolean(session?.access_token);
-  byId("supabase-url").value = config?.url ?? "";
-  byId("supabase-key").value = config?.key ?? "";
   if (session?.user?.email) byId("cloud-email").value = session.user.email;
   byId("cloud-dialog-title").textContent = session?.user?.email ? "Nuvem conectada" : "Conectar sua nuvem";
   if (session?.user?.email) byId("cloud-dialog-status").textContent = `Conectado como ${session.user.email}`;
-}
-
-function saveCloudConfig() {
-  const url = byId("supabase-url").value.trim().replace(/\/+$/, "");
-  const key = byId("supabase-key").value.trim();
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
-    throw new Error("Informe uma URL válida para o projeto Supabase.");
-  }
-  if (!["https:", "http:"].includes(parsedUrl.protocol) || (parsedUrl.protocol === "http:" && !["localhost", "127.0.0.1"].includes(parsedUrl.hostname))) {
-    throw new Error("A URL do projeto precisa usar HTTPS.");
-  }
-  if (!key) throw new Error("Informe a chave pública anon/publishable do projeto.");
-  const config = { url, key };
-  localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(config));
-  updateCloudUi();
-  return config;
 }
 
 async function readApiResponse(response) {
@@ -719,7 +743,7 @@ async function cloudRequest(path, options = {}, retry = true) {
 }
 
 async function signInToCloud() {
-  const config = saveCloudConfig();
+  const config = readCloudConfig();
   const email = byId("cloud-email").value.trim();
   const password = byId("cloud-password").value;
   if (!email || !password) throw new Error("Informe o e-mail e a senha da sua conta.");
@@ -831,14 +855,6 @@ byId("cloud-button").addEventListener("click", () => {
   byId("cloud-password").value = "";
   updateCloudUi();
   byId("cloud-dialog").showModal();
-});
-byId("cloud-save-config").addEventListener("click", () => {
-  try {
-    saveCloudConfig();
-    setCloudStatus("Configuração salva neste aparelho.");
-  } catch (error) {
-    setCloudStatus(error.message, true);
-  }
 });
 byId("cloud-form").addEventListener("submit", (event) => {
   event.preventDefault();

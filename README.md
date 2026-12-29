@@ -2,6 +2,8 @@
 
 Aplicação web instalável para registrar veículos, despesas, abastecimentos, manutenção, acessórios e quilometragem. Os dados ficam no armazenamento local do navegador (IndexedDB) e a interface funciona offline depois da primeira visita.
 
+O tema acompanha o sistema do aparelho por padrão. Use o botão **Tema** no cabeçalho para alternar entre **Sistema**, **Claro** e **Escuro**; a preferência fica salva neste navegador.
+
 ## Executar no computador
 
 É necessário ter Node.js instalado. Na pasta do projeto, execute:
@@ -42,10 +44,10 @@ A sincronização é opcional e usa uma conta particular. Os registros continuam
 
 1. Crie um projeto Supabase e um usuário de acesso. Como o app é particular, desative o cadastro público de novas contas no painel Supabase.
 2. No **SQL Editor** do projeto, execute [supabase/schema.sql](./supabase/schema.sql). A tabela aplica RLS e só permite que um usuário autenticado leia ou altere os próprios dados.
-3. Publique os arquivos do app em um endereço HTTPS. No Android e no PC, abra o mesmo endereço e use **Configurar nuvem**. Informe a URL do projeto, a chave pública **anon/publishable** e entre com o mesmo e-mail e senha.
+3. Publique os arquivos do app em um endereço HTTPS. No Android e no PC, abra o mesmo endereço, use **Entrar na nuvem** e informe o e-mail e a senha do usuário Supabase criado no painel. A URL do projeto e a chave pública **publishable** já estão configuradas no app.
 4. O app sincroniza após entrar, quando houver novos registros e quando a conexão voltar. A barra superior mostra o estado. Em caso de edição do mesmo registro nos dois aparelhos enquanto estavam offline, prevalece a alteração com horário mais recente.
 
-Nunca cole uma chave `service_role` no app nem publique o arquivo de planilha. URL e chave pública ficam salvas no navegador; a senha não é salva pelo app.
+Nunca use uma chave `service_role` no app nem publique o arquivo de planilha. A chave publishable é pública e fica no código do app; a proteção dos dados depende da autenticação e das políticas RLS. A senha não é salva pelo app.
 
 O histórico já importado fica no armazenamento local da origem `localhost`. Ao publicar o app em outro endereço, execute novamente o conversor e importe o arquivo JSON nesse endereço antes de sincronizar.
 

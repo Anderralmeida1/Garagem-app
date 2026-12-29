@@ -1,4 +1,4 @@
-const CACHE_NAME = "garagem-pessoal-v10";
+const CACHE_NAME = "garagem-pessoal-v12";
 const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
