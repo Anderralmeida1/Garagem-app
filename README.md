@@ -4,6 +4,8 @@ Aplicação web instalável para registrar veículos, despesas, abastecimentos, 
 
 O tema acompanha o sistema do aparelho por padrão. Use o botão **Tema** no cabeçalho para alternar entre **Sistema**, **Claro** e **Escuro**; a preferência fica salva neste navegador.
 
+Na **Visão geral**, use o seletor **Visão de** para alternar entre todos os veículos e um veículo específico, sem sair da página. A seleção fica salva neste navegador.
+
 ## Executar no computador
 
 É necessário ter Node.js instalado. Na pasta do projeto, execute:
@@ -22,6 +24,7 @@ Publique os arquivos em um serviço estático com HTTPS (por exemplo, GitHub Pag
 
 - **Exportar planilha** baixa os lançamentos em CSV, compatível com Excel e Google Sheets.
 - **Backup** baixa um arquivo JSON. **Importar** mescla um backup com os dados existentes, sem apagar registros.
+- As ações de exportação e backup ficam na aba **Relatórios**. Cada alteração é salva primeiro no aparelho; a nuvem sincroniza quando há conexão e uma sessão ativa.
 - O cadastro de abastecimento guarda valor total, litros, preço médio por litro, hodômetro e, opcionalmente, distância desde o último abastecimento. O preço por litro é calculado pelo valor dividido pelos litros.
 - Relatórios mostram gastos por categoria e mês. O consumo em km/L não é estimado automaticamente, pois só deve ser exibido quando as distâncias entre abastecimentos forem confiáveis.
 - Sem conectar a nuvem, cada navegador mantém sua própria cópia. Guarde os backups em local seguro.

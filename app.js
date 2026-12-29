@@ -5,6 +5,7 @@ const STORE_RECORDS = "records";
 const LEGACY_CLOUD_CONFIG_KEY = "garagem-cloud-config";
 const CLOUD_SESSION_KEY = "garagem-cloud-session";
 const CLOUD_OWNER_KEY = "garagem-cloud-owner";
+const DASHBOARD_VEHICLE_KEY = "garagem-dashboard-vehicle";
 const SUPABASE_URL = "https://itadqpfmqspcjfhinmga.supabase.co";
 const SUPABASE_PUBLIC_KEY = "sb_publishable_zTJnPvzJ_ODHhT0088g70w_mn-B_YVc";
 const THEME_PREFERENCE_KEY = "garagem-theme-preference";
@@ -133,16 +134,20 @@ function showView(name) {
 }
 
 function renderDashboard() {
+  const selectedVehicleId = byId("dashboard-vehicle-filter").value;
+  const dashboardRecords = selectedVehicleId ? records.filter((record) => record.vehicleId === selectedVehicleId) : records;
   const month = localDate().slice(0, 7);
-  const monthRecords = records.filter((record) => record.date.startsWith(month) && record.amount !== "" && record.amount !== null);
+  const monthRecords = dashboardRecords.filter((record) => record.date.startsWith(month) && record.amount !== "" && record.amount !== null);
   const total = monthRecords.reduce((sum, record) => sum + Number(record.amount), 0);
   byId("month-total").textContent = currency.format(total);
   byId("month-caption").textContent = monthRecords.length ? `${monthRecords.length} lançamento${monthRecords.length === 1 ? "" : "s"} neste mês` : "Nenhum gasto registrado";
-  byId("vehicle-total").textContent = String(vehicles.length);
+  byId("dashboard-count-label").textContent = selectedVehicleId ? "Lançamentos registrados" : "Veículos cadastrados";
+  byId("dashboard-count-note").textContent = selectedVehicleId ? "Neste veículo" : "Na sua garagem";
+  byId("vehicle-total").textContent = String(selectedVehicleId ? dashboardRecords.length : vehicles.length);
 
-  const lastOdometer = orderedRecords().find((record) => record.odometer !== "" && record.odometer !== null);
+  const lastOdometer = orderedRecords().find((record) => (!selectedVehicleId || record.vehicleId === selectedVehicleId) && record.odometer !== "" && record.odometer !== null);
   byId("latest-odometer").textContent = lastOdometer ? formatKm(lastOdometer.odometer) : "—";
-  byId("latest-vehicle").textContent = lastOdometer ? vehicleName(lastOdometer.vehicleId) : "Registre seu hodômetro";
+  byId("latest-vehicle").textContent = lastOdometer ? (selectedVehicleId ? "Último registro" : vehicleName(lastOdometer.vehicleId)) : "Registre seu hodômetro";
 
   const fuelRecords = monthRecords.filter((record) => recordCategory(record) === "Abastecimento");
   const fuelAmount = fuelRecords.reduce((sum, record) => sum + Number(record.amount || 0), 0);
@@ -152,10 +157,18 @@ function renderDashboard() {
   renderCategoryChart(byId("dashboard-categories"), monthRecords);
   byId("category-period").textContent = monthRecords.length ? "Neste mês" : "Sem lançamentos neste mês";
 
-  const recent = orderedRecords().slice(0, 5);
+  const recent = orderedRecords().filter((record) => !selectedVehicleId || record.vehicleId === selectedVehicleId).slice(0, 5);
   byId("recent-records").innerHTML = recent.map((record) => recordRow(record)).join("");
   byId("recent-empty").hidden = recent.length > 0;
   document.querySelector(".content-panel").classList.toggle("has-records", recent.length > 0);
+  if (selectedVehicleId) {
+    const selectedVehicle = vehicles.find((vehicle) => vehicle.id === selectedVehicleId);
+    byId("recent-empty").querySelector("strong").textContent = `Nenhum lançamento para ${selectedVehicle?.name ?? "este veículo"}`;
+    byId("recent-empty").querySelector("p").textContent = "Registre gastos e quilometragem para acompanhar este veículo.";
+  } else {
+    byId("recent-empty").querySelector("strong").textContent = "Sua garagem começa aqui";
+    byId("recent-empty").querySelector("p").textContent = "Cadastre um veículo e registre o primeiro gasto ou abastecimento.";
+  }
   byId("today-label").textContent = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toLocaleUpperCase("pt-BR");
 }
 
@@ -265,6 +278,16 @@ function renderVehicles() {
 }
 
 function updateVehicleOptions() {
+  const dashboardFilter = byId("dashboard-vehicle-filter");
+  const savedDashboardFilter = dashboardFilter.value || localStorage.getItem(DASHBOARD_VEHICLE_KEY) || "";
+  dashboardFilter.innerHTML = `<option value="">Todos os veículos</option>${vehicles.map((vehicle) => `<option value="${escapeHtml(vehicle.id)}">${escapeHtml(vehicle.name)}</option>`).join("")}`;
+  if (vehicles.some((vehicle) => vehicle.id === savedDashboardFilter)) {
+    dashboardFilter.value = savedDashboardFilter;
+  } else {
+    dashboardFilter.value = "";
+    localStorage.removeItem(DASHBOARD_VEHICLE_KEY);
+  }
+
   const recordSelect = byId("record-vehicle");
   const previous = recordSelect.value;
   recordSelect.innerHTML = vehicles.map((vehicle) => `<option value="${escapeHtml(vehicle.id)}">${escapeHtml(vehicle.name)}</option>`).join("");
@@ -293,7 +316,7 @@ async function refresh() {
   scheduleCloudSync();
 }
 
-function openRecordDialog() {
+function openRecordDialog(vehicleId = "") {
   if (!vehicles.length) {
     openVehicleDialog();
     return;
@@ -302,6 +325,7 @@ function openRecordDialog() {
   form.reset();
   form.dataset.editId = "";
   form.classList.remove("record-form-fuel");
+  if (vehicles.some((vehicle) => vehicle.id === vehicleId)) form.elements.vehicleId.value = vehicleId;
   form.elements.date.value = localDate();
   updateFuelFields();
   byId("record-dialog-title").textContent = "Novo lançamento";
@@ -500,7 +524,10 @@ document.addEventListener("click", async (event) => {
   const target = event.target.closest("button");
   if (!target) return;
   if (target.dataset.view) showView(target.dataset.view);
-  if (target.id === "top-add-button" || target.id === "heading-add-button" || target.id === "empty-add-button" || target.id === "records-add-button") openRecordDialog();
+  if (target.id === "top-add-button" || target.id === "heading-add-button" || target.id === "empty-add-button" || target.id === "records-add-button") {
+    const dashboardVehicleId = byId("dashboard-view").classList.contains("active") ? byId("dashboard-vehicle-filter").value : "";
+    openRecordDialog(dashboardVehicleId);
+  }
   if (target.id === "vehicle-add-button" || target.id === "vehicle-empty-add") openVehicleDialog();
   if (target.id === "export-button") exportCsv();
   if (target.id === "backup-button") exportBackup();
@@ -855,6 +882,12 @@ byId("cloud-button").addEventListener("click", () => {
   byId("cloud-password").value = "";
   updateCloudUi();
   byId("cloud-dialog").showModal();
+});
+byId("dashboard-vehicle-filter").addEventListener("change", (event) => {
+  const vehicleId = event.currentTarget.value;
+  if (vehicleId) localStorage.setItem(DASHBOARD_VEHICLE_KEY, vehicleId);
+  else localStorage.removeItem(DASHBOARD_VEHICLE_KEY);
+  renderDashboard();
 });
 byId("cloud-form").addEventListener("submit", (event) => {
   event.preventDefault();

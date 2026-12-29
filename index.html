@@ -43,9 +43,6 @@
           <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">G</span><strong>garagem</strong></div>
           <div class="sync-status" id="connection-status"><span class="status-dot"></span><span>Salvo neste aparelho</span></div>
           <button class="button button-quiet theme-button" id="theme-button" type="button" aria-label="Alternar tema" title="Tema: sistema"><span id="theme-icon" aria-hidden="true">◐</span><span>Tema</span></button>
-          <button class="button button-quiet backup-button" id="backup-button" type="button" title="Baixar cópia de segurança">↧ <span>Backup</span></button>
-          <button class="button button-quiet backup-button" id="import-button" type="button" title="Importar cópia de segurança">↥ <span>Importar</span></button>
-          <button class="button button-quiet" id="export-button" type="button" title="Exportar lançamentos para CSV">↓ <span>Exportar planilha</span></button>
           <button class="button button-quiet" id="cloud-button" type="button">☁ <span>Entrar na nuvem</span></button>
           <button class="button button-primary top-add" id="top-add-button" type="button">＋ <span>Novo lançamento</span></button>
         </header>
@@ -53,7 +50,10 @@
         <section class="view active" id="dashboard-view">
           <div class="page-heading">
             <div><p class="eyebrow" id="today-label">SUA GARAGEM</p><h1>Visão geral</h1><p class="page-subtitle">Acompanhe seus veículos e mantenha tudo em ordem.</p></div>
-            <button class="button button-primary heading-add" id="heading-add-button" type="button">＋ Novo lançamento</button>
+            <div class="dashboard-heading-actions">
+              <label class="dashboard-scope" for="dashboard-vehicle-filter"><span>Visão de</span><select id="dashboard-vehicle-filter" aria-label="Veículo da visão geral"><option value="">Todos os veículos</option></select></label>
+              <button class="button button-primary heading-add" id="heading-add-button" type="button">＋ Novo lançamento</button>
+            </div>
           </div>
           <div class="summary-grid dashboard-summary">
             <article class="summary-card spend-card">
@@ -62,9 +62,9 @@
               <span class="summary-note" id="month-caption">Nenhum gasto registrado</span>
             </article>
             <article class="summary-card">
-              <div class="summary-top"><span class="summary-label">Veículos cadastrados</span><span class="summary-icon green">▱</span></div>
+              <div class="summary-top"><span class="summary-label" id="dashboard-count-label">Veículos cadastrados</span><span class="summary-icon green">▱</span></div>
               <strong class="summary-value" id="vehicle-total">0</strong>
-              <span class="summary-note">Na sua garagem</span>
+              <span class="summary-note" id="dashboard-count-note">Na sua garagem</span>
             </article>
             <article class="summary-card">
               <div class="summary-top"><span class="summary-label">Última quilometragem</span><span class="summary-icon amber">↗</span></div>
@@ -115,6 +115,11 @@
 
         <section class="view" id="reports-view">
           <div class="page-heading"><div><p class="eyebrow">ANÁLISE DA SUA GARAGEM</p><h1>Relatórios</h1><p class="page-subtitle">Entenda como os gastos dos seus veículos evoluem.</p></div></div>
+          <div class="report-data-actions">
+            <button class="button button-quiet" id="export-button" type="button" title="Exportar lançamentos para CSV">↓ <span>Exportar planilha</span></button>
+            <button class="button button-quiet" id="import-button" type="button" title="Importar cópia de segurança">↥ <span>Importar backup</span></button>
+            <button class="button button-quiet" id="backup-button" type="button" title="Baixar cópia de segurança">↧ <span>Baixar backup</span></button>
+          </div>
           <div class="toolbar report-toolbar">
             <label>Período<select id="report-period"><option value="month">Este mês</option><option value="year">Este ano</option><option value="all">Todo o período</option></select></label>
             <label>Veículo<select id="report-vehicle"><option value="">Todos os veículos</option></select></label>
