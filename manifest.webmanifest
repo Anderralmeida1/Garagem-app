@@ -1,0 +1,13 @@
+{
+  "name": "Garagem — Controle de veículos",
+  "short_name": "Garagem",
+  "description": "Controle pessoal de gastos, quilometragem e acessórios.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#12251f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

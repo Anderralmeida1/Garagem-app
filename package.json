@@ -1,0 +1,9 @@
+{
+  "name": "garagem-controle-veiculos",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check app.js && node --check server.js && node --check service-worker.js && python -c \"import ast,pathlib; ast.parse(pathlib.Path('tools/importar-xlsm.py').read_text(encoding='utf-8'))\""
+  }
+}
