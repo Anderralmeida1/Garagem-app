@@ -308,9 +308,11 @@ function renderReports() {
 function renderVehicles() {
   byId("vehicle-grid").innerHTML = vehicles.map((vehicle) => {
     const count = records.filter((record) => record.vehicleId === vehicle.id).length;
-    const details = [vehicle.model, vehicle.year].filter(Boolean).join(" · ") || "Veículo";
+    const vehicleType = vehicle.vehicleType === "motorcycle" ? "Moto" : "Carro";
+    const vehicleIcon = vehicle.vehicleType === "motorcycle" ? "🏍️" : "🚗";
+    const details = [vehicleType, vehicle.model, vehicle.year].filter(Boolean).join(" · ");
     return `<article class="vehicle-card">
-      <div class="vehicle-card-top"><span class="vehicle-avatar" aria-hidden="true">▱</span><div class="vehicle-card-actions"><button type="button" data-edit-vehicle="${escapeHtml(vehicle.id)}">Editar</button><button type="button" data-delete-vehicle="${escapeHtml(vehicle.id)}">Excluir</button></div></div>
+      <div class="vehicle-card-top"><span class="vehicle-avatar" aria-hidden="true">${vehicleIcon}</span><div class="vehicle-card-actions"><button type="button" data-edit-vehicle="${escapeHtml(vehicle.id)}">Editar</button><button type="button" data-delete-vehicle="${escapeHtml(vehicle.id)}">Excluir</button></div></div>
       <h3>${escapeHtml(vehicle.name)}</h3><span class="vehicle-detail">${escapeHtml(details)}${vehicle.plate ? ` · ${escapeHtml(vehicle.plate)}` : ""}</span>
       <div class="vehicle-meta"><span>${count} registro${count === 1 ? "" : "s"}</span><span>${escapeHtml(vehicle.plate || "Sem placa")}</span></div>
     </article>`;
@@ -401,9 +403,11 @@ function openVehicleDialog(vehicle) {
   byId("vehicle-dialog-title").textContent = vehicle ? "Editar veículo" : "Adicionar veículo";
   if (vehicle) {
     for (const field of ["name", "model", "year", "plate", "maintenanceIntervalKm"]) form.elements[field].value = vehicle[field] ?? "";
+    form.elements.vehicleType.value = vehicle.vehicleType ?? "car";
     form.elements.maintenanceBaseOdometerKm.value = vehicle.maintenanceBaseOdometerKm ?? 0;
     form.elements.maintenanceSchedule.value = vehicle.maintenanceSchedule ?? "multiplos_globais";
   } else {
+    form.elements.vehicleType.value = "car";
     form.elements.maintenanceBaseOdometerKm.value = "0";
     form.elements.maintenanceSchedule.value = "multiplos_globais";
   }
@@ -647,6 +651,7 @@ byId("vehicle-form").addEventListener("submit", async (event) => {
   await write(STORE_VEHICLES, {
     id, name: form.get("name").trim(), model: form.get("model").trim(),
     year: form.get("year"), plate: form.get("plate").trim().toUpperCase(),
+    vehicleType: form.get("vehicleType"),
     maintenanceIntervalKm: form.get("maintenanceIntervalKm") === "" ? null : Number(form.get("maintenanceIntervalKm")),
     maintenanceBaseOdometerKm: form.get("maintenanceBaseOdometerKm") === "" ? 0 : Number(form.get("maintenanceBaseOdometerKm")),
     maintenanceSchedule: form.get("maintenanceSchedule"),

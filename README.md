@@ -28,6 +28,7 @@ Publique os arquivos em um serviço estático com HTTPS (por exemplo, GitHub Pag
 - **Backup** baixa um arquivo JSON. **Importar** mescla um backup com os dados existentes, sem apagar registros.
 - As ações de exportação e backup ficam na aba **Relatórios**. Cada alteração é salva primeiro no aparelho; a nuvem sincroniza quando há conexão e uma sessão ativa.
 - O cadastro de abastecimento guarda valor total, litros, preço médio por litro, hodômetro e, opcionalmente, distância desde o último abastecimento. O preço por litro é calculado pelo valor dividido pelos litros.
+- No cadastro de veículos, escolha **Carro** ou **Moto** para exibir o ícone correspondente.
 - Relatórios mostram gastos por categoria e mês. O consumo em km/L não é estimado automaticamente, pois só deve ser exibido quando as distâncias entre abastecimentos forem confiáveis.
 - Sem conectar a nuvem, cada navegador mantém sua própria cópia. Guarde os backups em local seguro.
 
@@ -58,7 +59,7 @@ O histórico já importado fica no armazenamento local da origem `localhost`. Ao
 
 ## Campos
 
-- Veículo: nome, marca/modelo, ano e placa.
+- Veículo: nome, tipo (carro ou moto), marca/modelo, ano e placa.
 - Lançamento: veículo, categoria, data, quilometragem, valor, litros, preço por litro calculado, descrição e observações.
 
 O uso local não exige conta. A sincronização remota só começa depois que você configura seu projeto Supabase.

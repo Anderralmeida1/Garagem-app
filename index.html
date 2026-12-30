@@ -168,6 +168,7 @@
       <form id="vehicle-form" class="modal-content">
         <div class="modal-heading"><div><p class="eyebrow">SUA GARAGEM</p><h2 id="vehicle-dialog-title">Adicionar veículo</h2></div><button class="icon-button" type="button" data-close="vehicle-dialog" aria-label="Fechar">×</button></div>
         <label>Nome do veículo<input name="name" maxlength="60" placeholder="Ex.: Civic, Minha moto" required></label>
+        <label>Tipo de veículo<select name="vehicleType" required><option value="car">Carro</option><option value="motorcycle">Moto</option></select></label>
         <div class="field-row"><label>Marca e modelo<input name="model" maxlength="60" placeholder="Ex.: Honda Civic"></label><label>Ano<input name="year" type="number" min="1900" max="2100" placeholder="2022"></label></div>
         <label>Placa <span class="optional">(opcional)</span><input name="plate" maxlength="10" placeholder="ABC1D23"></label>
         <label>Alertar manutenção a cada (km) <span class="optional">Opcional · informe 5.000 para cada 5 mil km.</span><input name="maintenanceIntervalKm" type="number" min="1000" step="1000" placeholder="Ex.: 5000"></label>
