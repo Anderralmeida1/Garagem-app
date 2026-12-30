@@ -55,6 +55,7 @@
               <button class="button button-primary heading-add" id="heading-add-button" type="button">＋ Novo lançamento</button>
             </div>
           </div>
+          <div class="maintenance-alerts" id="maintenance-alerts" aria-live="polite" hidden></div>
           <div class="summary-grid dashboard-summary">
             <article class="summary-card spend-card">
               <div class="summary-top"><span class="summary-label">Gastos neste mês</span><span class="summary-icon">R$</span></div>
@@ -169,6 +170,12 @@
         <label>Nome do veículo<input name="name" maxlength="60" placeholder="Ex.: Civic, Minha moto" required></label>
         <div class="field-row"><label>Marca e modelo<input name="model" maxlength="60" placeholder="Ex.: Honda Civic"></label><label>Ano<input name="year" type="number" min="1900" max="2100" placeholder="2022"></label></div>
         <label>Placa <span class="optional">(opcional)</span><input name="plate" maxlength="10" placeholder="ABC1D23"></label>
+        <label>Alertar manutenção a cada (km) <span class="optional">Opcional · informe 5.000 para cada 5 mil km.</span><input name="maintenanceIntervalKm" type="number" min="1000" step="1000" placeholder="Ex.: 5000"></label>
+        <div class="field-row">
+          <label>Quilometragem-base (km)<input name="maintenanceBaseOdometerKm" type="number" min="0" step="0.1" placeholder="Ex.: 2000"></label>
+          <label>Contagem dos limites<select name="maintenanceSchedule"><option value="base_mais_intervalo">Base + intervalo</option><option value="multiplos_globais" selected>Múltiplos fixos após a base</option></select></label>
+        </div>
+        <p class="maintenance-config-note">O aviso aparece 500 km antes do limite. Ex.: base 2.000 km e intervalo 5.000 km → 7.000 km ou 5.000 km, conforme a contagem escolhida.</p>
         <div class="form-actions"><button class="button button-quiet" type="button" data-close="vehicle-dialog">Cancelar</button><button class="button button-primary" type="submit">Salvar veículo</button></div>
       </form>
     </dialog>

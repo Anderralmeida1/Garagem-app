@@ -6,6 +6,8 @@ O tema acompanha o sistema do aparelho por padrão. Use o botão **Tema** no cab
 
 Na **Visão geral**, use o seletor **Visão de** para alternar entre todos os veículos e um veículo específico, sem sair da página. A seleção fica salva neste navegador.
 
+No cadastro de cada veículo, você pode definir o intervalo de manutenção, a quilometragem-base e escolher entre contar o intervalo a partir da base ou usar os múltiplos fixos do intervalo após ela. A Visão geral avisa 500 km antes do limite, com base no hodômetro dos lançamentos. Registrar uma manutenção dentro da janela do aviso libera o próximo marco.
+
 ## Executar no computador
 
 É necessário ter Node.js instalado. Na pasta do projeto, execute:

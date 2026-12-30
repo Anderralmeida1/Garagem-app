@@ -11,6 +11,7 @@ const SUPABASE_PUBLIC_KEY = "sb_publishable_zTJnPvzJ_ODHhT0088g70w_mn-B_YVc";
 const THEME_PREFERENCE_KEY = "garagem-theme-preference";
 const THEME_MODES = ["system", "light", "dark"];
 const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+const MAINTENANCE_ALERT_ADVANCE_KM = 500;
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFormat = new Intl.DateTimeFormat("pt-BR");
 const categories = ["Abastecimento", "Manutenção", "Impostos e documentação", "Peças", "Acessórios", "Compra do veículo", "Outros"];
@@ -169,7 +170,47 @@ function renderDashboard() {
     byId("recent-empty").querySelector("strong").textContent = "Sua garagem começa aqui";
     byId("recent-empty").querySelector("p").textContent = "Cadastre um veículo e registre o primeiro gasto ou abastecimento.";
   }
+  renderMaintenanceAlerts(selectedVehicleId);
   byId("today-label").textContent = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toLocaleUpperCase("pt-BR");
+}
+
+function renderMaintenanceAlerts(selectedVehicleId = "") {
+  const ordered = orderedRecords();
+  const alerts = vehicles.flatMap((vehicle) => {
+    if (selectedVehicleId && vehicle.id !== selectedVehicleId) return [];
+    const interval = Number(vehicle.maintenanceIntervalKm);
+    if (!Number.isFinite(interval) || interval <= 0) return [];
+    const base = Number(vehicle.maintenanceBaseOdometerKm || 0);
+    const vehicleRecords = ordered.filter((record) => record.vehicleId === vehicle.id);
+    const lastOdometer = vehicleRecords.find((record) => record.odometer !== "" && record.odometer !== null && record.odometer !== undefined);
+    if (!lastOdometer || !Number.isFinite(base) || base < 0) return [];
+    const currentOdometer = Number(lastOdometer.odometer);
+    if (!Number.isFinite(currentOdometer)) return [];
+    const schedule = vehicle.maintenanceSchedule === "base_mais_intervalo" ? "base_mais_intervalo" : "multiplos_globais";
+    const intervalIndex = schedule === "base_mais_intervalo"
+      ? Math.floor((currentOdometer + MAINTENANCE_ALERT_ADVANCE_KM - base) / interval)
+      : Math.floor((currentOdometer + MAINTENANCE_ALERT_ADVANCE_KM) / interval);
+    if (intervalIndex < 1) return [];
+    const reachedInterval = schedule === "base_mais_intervalo"
+      ? base + intervalIndex * interval
+      : intervalIndex * interval;
+    if (schedule === "multiplos_globais" && reachedInterval <= base) return [];
+    const warningOdometer = reachedInterval - MAINTENANCE_ALERT_ADVANCE_KM;
+    const lastMaintenance = vehicleRecords.find((record) => recordCategory(record) === "Manutenção" && record.odometer !== "" && record.odometer !== null && record.odometer !== undefined);
+    if (lastMaintenance && Number(lastMaintenance.odometer) >= warningOdometer) return [];
+    return [{ vehicle, interval, currentOdometer, reachedInterval, warningOdometer }];
+  });
+  const container = byId("maintenance-alerts");
+  container.hidden = alerts.length === 0;
+  container.innerHTML = alerts.map(({ vehicle, interval, currentOdometer, reachedInterval, warningOdometer }) => `
+    <article class="maintenance-alert">
+      <span class="maintenance-alert-icon" aria-hidden="true">!</span>
+      <div class="maintenance-alert-copy">
+        <strong>Manutenção recomendada · ${escapeHtml(vehicle.name)}</strong>
+        <p>Hodômetro ${formatKm(currentOdometer)} · aviso a partir de ${formatKm(warningOdometer)} · limite ${formatKm(reachedInterval)} (intervalo ${formatKm(interval)})</p>
+      </div>
+      <button class="button button-quiet" type="button" data-maintenance-vehicle="${escapeHtml(vehicle.id)}">Registrar manutenção</button>
+    </article>`).join("");
 }
 
 function recordRow(record, includeAction = false) {
@@ -316,7 +357,7 @@ async function refresh() {
   scheduleCloudSync();
 }
 
-function openRecordDialog(vehicleId = "") {
+function openRecordDialog(vehicleId = "", category = "") {
   if (!vehicles.length) {
     openVehicleDialog();
     return;
@@ -326,6 +367,7 @@ function openRecordDialog(vehicleId = "") {
   form.dataset.editId = "";
   form.classList.remove("record-form-fuel");
   if (vehicles.some((vehicle) => vehicle.id === vehicleId)) form.elements.vehicleId.value = vehicleId;
+  if (categories.includes(category)) form.elements.category.value = category;
   form.elements.date.value = localDate();
   updateFuelFields();
   byId("record-dialog-title").textContent = "Novo lançamento";
@@ -358,7 +400,12 @@ function openVehicleDialog(vehicle) {
   form.dataset.editId = vehicle?.id ?? "";
   byId("vehicle-dialog-title").textContent = vehicle ? "Editar veículo" : "Adicionar veículo";
   if (vehicle) {
-    for (const field of ["name", "model", "year", "plate"]) form.elements[field].value = vehicle[field] ?? "";
+    for (const field of ["name", "model", "year", "plate", "maintenanceIntervalKm"]) form.elements[field].value = vehicle[field] ?? "";
+    form.elements.maintenanceBaseOdometerKm.value = vehicle.maintenanceBaseOdometerKm ?? 0;
+    form.elements.maintenanceSchedule.value = vehicle.maintenanceSchedule ?? "multiplos_globais";
+  } else {
+    form.elements.maintenanceBaseOdometerKm.value = "0";
+    form.elements.maintenanceSchedule.value = "multiplos_globais";
   }
   byId("vehicle-dialog").showModal();
 }
@@ -529,6 +576,7 @@ document.addEventListener("click", async (event) => {
     openRecordDialog(dashboardVehicleId);
   }
   if (target.id === "vehicle-add-button" || target.id === "vehicle-empty-add") openVehicleDialog();
+  if (target.dataset.maintenanceVehicle) openRecordDialog(target.dataset.maintenanceVehicle, "Manutenção");
   if (target.id === "export-button") exportCsv();
   if (target.id === "backup-button") exportBackup();
   if (target.id === "import-button") byId("import-file").click();
@@ -599,6 +647,9 @@ byId("vehicle-form").addEventListener("submit", async (event) => {
   await write(STORE_VEHICLES, {
     id, name: form.get("name").trim(), model: form.get("model").trim(),
     year: form.get("year"), plate: form.get("plate").trim().toUpperCase(),
+    maintenanceIntervalKm: form.get("maintenanceIntervalKm") === "" ? null : Number(form.get("maintenanceIntervalKm")),
+    maintenanceBaseOdometerKm: form.get("maintenanceBaseOdometerKm") === "" ? 0 : Number(form.get("maintenanceBaseOdometerKm")),
+    maintenanceSchedule: form.get("maintenanceSchedule"),
     createdAt: existing?.createdAt ?? new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
